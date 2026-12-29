@@ -1,91 +1,75 @@
 """
-Decision Tree.
+Decision tree.
 
-The tree splits the patients step by step with simple rules on one attribute
-at a time (for example "ap_hi <= 129.5"), until each group is mostly of one
-class. Trees do not need normalization.
+The tree classifies each patient with simple questions about one attribute at
+a time (for example, ap_hi <= 129.5). No normalization is needed.
 
-The maximum depth controls the complexity of the tree: a very deep tree
-memorizes the training data (overfitting) and a very shallow one is too
-simple. As with k-NN, several depths are evaluated with cross-validation and
-the best one is kept: the highest accuracy for the accuracy-based model and
-the lowest cost for the cost-based model.
+The maximum depth controls the complexity: a very shallow tree is too simple
+and a very deep one memorizes the training data (overfitting). Several depths
+are compared with cross-validation and the best one is kept: the one with the
+highest accuracy (accuracy-based) or with the lowest cost (cost-based).
 
-Accuracy-based: no class weights.
-Cost-based: class_weight = {0: 1, 1: 5}, errors on sick patients count 5 times more.
+Accuracy-based: all the errors have the same weight.
+Cost-based: the costs of the errors are used as class weights.
 
-For the interpretation, a tree of depth 3 is drawn (a deeper tree cannot be read).
-
-Run from the repository root:  python src/decisiontree.py
+Run from the repository root:  python src/decision_tree.py
 """
 
 import matplotlib.pyplot as plt
-import pandas as pd
 from sklearn.model_selection import cross_validate
 from sklearn.tree import DecisionTreeClassifier, plot_tree
 
 import common
 
-MODEL = "decision_tree"
-DEPTHS = [2, 3, 4, 5, 6, 8, 10, 15, None]   # None = no limit
+DEPTHS = [2, 3, 4, 5, 6, 8, 10, 15]
+WEIGHTS = {"accuracy": None,
+           "cost": {0: common.COST_FP, 1: common.COST_FN}}
 
-
-def plot_depth(table, objective, feature_set, path):
-    labels = [str(d) if d is not None else "no limit" for d in table["max_depth"]]
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-    for ax, metric in zip(axes, ["accuracy", "cost"]):
-        ax.errorbar(labels, table[f"{metric}_mean"], yerr=table[f"{metric}_std"],
-                    marker="o", capsize=3)
-        ax.set_xlabel("Maximum depth")
-        ax.set_ylabel(metric.capitalize())
-        ax.grid(True)
-    fig.suptitle(f"Decision Tree - {objective}: accuracy and cost vs depth ({feature_set} set)")
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
-
-
-folder = common.models_folder(MODEL)
+folder = common.models_folder("decision_tree")
 
 for feature_set in common.FEATURE_SETS:
     X, y = common.load_data(feature_set)
 
-    for objective, class_weight in [("accuracy", None), ("cost", {0: 1, 1: common.COST_FN})]:
-        # Cross-validation for every depth
-        rows, all_results = [], {}
+    for objective, weights in WEIGHTS.items():
+        print(f"\nDecision tree - {objective} ({feature_set} set)")
+
+        # Cross-validation with each depth
+        results = {}
+        means = {}
         for depth in DEPTHS:
-            tree = DecisionTreeClassifier(max_depth=depth, class_weight=class_weight,
-                                          random_state=42)
-            results = cross_validate(tree, X, y, cv=common.cv, scoring=common.scoring)
-            all_results[depth] = results
-            rows.append({"max_depth": depth,
-                         "accuracy_mean": results["test_accuracy"].mean(),
-                         "accuracy_std": results["test_accuracy"].std(),
-                         "cost_mean": results["test_cost"].mean(),
-                         "cost_std": results["test_cost"].std()})
-            print(f"{feature_set} | {objective} | depth={depth}: "
-                  f"accuracy={rows[-1]['accuracy_mean']:.4f}  cost={rows[-1]['cost_mean']:.4f}")
-        table = pd.DataFrame(rows, dtype=object)
+            tree = DecisionTreeClassifier(max_depth=depth, class_weight=weights, random_state=42)
+            results[depth] = cross_validate(tree, X, y, cv=common.cv, scoring=common.scoring)
+            means[depth] = results[depth][f"test_{objective}"].mean()
+            print(f"  depth {depth}: {objective} = {means[depth]:.4f}")
 
-        evaluation = common.ROOT / "model_evaluation" / objective / MODEL
-        evaluation.mkdir(parents=True, exist_ok=True)
-        table.to_csv(evaluation / f"{MODEL}_{feature_set}_depths.csv", index=False)
-        plot_depth(table, objective, feature_set, evaluation / f"{MODEL}_{feature_set}_vs_depth.png")
+        # Best depth: highest accuracy or lowest cost
+        if objective == "accuracy":
+            best_depth = max(means, key=means.get)
+        else:
+            best_depth = min(means, key=means.get)
+        common.save_results(results[best_depth],
+                            f"Decision tree (depth {best_depth}) - {objective} ({feature_set} set)",
+                            "decision_tree", feature_set, objective)
 
-        # Best depth: highest accuracy (accuracy-based) or lowest cost (cost-based)
-        metric = "accuracy_mean" if objective == "accuracy" else "cost_mean"
-        best = rows[max(range(len(rows)), key=lambda i: rows[i][metric] * (1 if objective == "accuracy" else -1))]
-        best_depth = best["max_depth"]
-        common.save_results(all_results[best_depth],
-                            f"Decision Tree (depth={best_depth}) - {objective} ({feature_set} set)",
-                            MODEL, feature_set, objective)
+        # Accuracy or cost for each depth
+        plt.figure(figsize=(7, 4))
+        plt.plot(list(means.keys()), list(means.values()), marker="o")
+        plt.axvline(best_depth, color="grey", linestyle="--", label=f"Best depth: {best_depth}")
+        plt.xlabel("Maximum depth")
+        plt.ylabel(objective.capitalize())
+        plt.title(f"Decision tree - {objective} for each depth ({feature_set} set)")
+        plt.legend()
+        plt.tight_layout()
+        plt.savefig(folder / f"decision_tree_{feature_set}_{objective}_depth.png")
+        plt.close()
 
-        # Tree of depth 3 trained on all the data, to interpret it
-        small_tree = DecisionTreeClassifier(max_depth=3, class_weight=class_weight,
-                                            random_state=42).fit(X, y)
-        plt.figure(figsize=(20, 10))
-        plot_tree(small_tree, filled=True, feature_names=X.columns,
-                  class_names=["Healthy", "Disease"], proportion=True, rounded=True)
-        plt.title(f"Decision Tree (depth 3) - {objective} ({feature_set} set)")
-        plt.savefig(folder / f"{MODEL}_{feature_set}_{objective}_tree.png", bbox_inches="tight")
+        # Best tree trained with all the patients. Only the first 3 levels are
+        # drawn, because the complete tree is too large to be read.
+        tree = DecisionTreeClassifier(max_depth=best_depth, class_weight=weights, random_state=42)
+        tree.fit(X, y)
+        plt.figure(figsize=(20, 9))
+        plot_tree(tree, max_depth=2, feature_names=list(X.columns), class_names=["Healthy", "Disease"],
+                  filled=True, rounded=True, proportion=True, impurity=False, precision=2, fontsize=10)
+        plt.title(f"Decision tree - {objective} ({feature_set} set), first 3 levels of {best_depth}")
+        plt.savefig(folder / f"decision_tree_{feature_set}_{objective}_tree.png", bbox_inches="tight")
         plt.close()

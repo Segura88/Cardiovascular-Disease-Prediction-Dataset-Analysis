@@ -3,3 +3,5 @@ pandas
 scikit-learn>=1.6
 tensorflow
 matplotlib
+networkx
+pgmpy==1.1.2
