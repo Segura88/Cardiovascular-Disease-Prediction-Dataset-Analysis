@@ -1,1 +1,19 @@
 Final Proyect Machine Learning
+## Python models (section 3)
+
+Install the requirements:
+
+    pip install -r requirements.txt
+
+`scr/common.py` defines the data, the two attribute sets (complete and
+minimal), the 10-fold stratified cross-validation (same folds for every
+model), the metrics and the cost matrix (false negative = 5, false
+positive = 1). Run each model from the repository root, for example:
+
+    python scr/naive_bayes.py
+
+Results:
+* `model_evaluation/accuracy/` and `model_evaluation/cost/`: table with the
+  mean and standard deviation of each metric (PNG) and the value of each
+  fold (CSV, for the T-test).
+* `models/`: figures to interpret each model.
