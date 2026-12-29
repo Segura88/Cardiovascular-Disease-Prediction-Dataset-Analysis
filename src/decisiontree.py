@@ -23,16 +23,12 @@ def compute_cv_cost(model, X, y, cv, cost_fn=5, cost_fp=1):
     return np.mean(costs), np.std(costs)
 
 # Load the transformed and normalized dataset
-data_norm = pd.read_csv('data/processed/transformed_categorical_normalized_data.csv')
-data_log = pd.read_csv('data/processed/transformed_numerical_normalized_data.csv')
+data_norm = pd.read_csv('data/cardio_clean_numeric.csv')
 
 # Define features and target variable
-X = data_norm.drop(columns=['stroke'])
-y = data_norm['stroke']
+X = data_norm.drop(columns=['cardiovascular_disease'])
+y = data_norm['cardiovascular_disease']
 
-X_log = data_log.drop(columns=['stroke'])  
-y_log = data_log['stroke']
-
-#5-fold Stratified Cross-Validation
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+#10-fold Stratified Cross-Validation
+cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 scoring = {"accuracy": "accuracy","recall": "recall","f1": "f1","roc_auc": "roc_auc"}
