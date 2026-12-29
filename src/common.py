@@ -86,15 +86,16 @@ def save_results(results, title, model, feature_set, objective):
     folds = pd.DataFrame({m: results[f"test_{m}"] for m in scoring})
     folds.to_csv(folder / f"{name}_folds.csv", index_label="fold")
 
-    table_data = [[m.upper(), f"{folds[m].mean():.4f}", f"+/- {folds[m].std(ddof=0):.4f}"]
+    table_data = [[m.upper(), f"{folds[m].mean():.4f} \u00b1 {folds[m].std(ddof=0):.4f}"]
                   for m in METRICS]
     print(f"\n{title}")
     for row in table_data:
-        print(f"  {row[0]:<10} {row[1]}  {row[2]}")
+        print(f"  {row[0]:<10} {row[1]}")
 
-    fig, ax = plt.subplots(figsize=(8, 2.6))
+    fig, ax = plt.subplots(figsize=(4.2, 2.6))
     ax.axis("off")
-    table = ax.table(cellText=table_data, cellLoc="center", loc="upper center")
+    table = ax.table(cellText=table_data, cellLoc="center", loc="upper center",
+                     colWidths=[0.45, 0.55])
     table.auto_set_font_size(False)
     table.set_fontsize(12)
     table.scale(1, 2)
