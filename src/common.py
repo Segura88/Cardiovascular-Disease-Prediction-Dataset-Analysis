@@ -92,15 +92,15 @@ def save_results(results, title, model, feature_set, objective):
     for row in table_data:
         print(f"  {row[0]:<10} {row[1]}  {row[2]}")
 
-    plt.figure(figsize=(12, 4))
-    plt.title(title)
-    table = plt.table(cellText=table_data, cellLoc="center", loc="center")
+    fig, ax = plt.subplots(figsize=(8, 2.6))
+    ax.axis("off")
+    table = ax.table(cellText=table_data, cellLoc="center", loc="upper center")
     table.auto_set_font_size(False)
     table.set_fontsize(12)
     table.scale(1, 2)
-    plt.axis("off")
-    plt.savefig(folder / f"{name}_cv_results.png", bbox_inches="tight")
-    plt.close()
+    ax.set_title(title, pad=6)
+    fig.savefig(folder / f"{name}_cv_results.png", bbox_inches="tight", dpi=150)
+    plt.close(fig)
 
     matrix = np.array([[folds["tn"].sum(), folds["fp"].sum()],
                        [folds["fn"].sum(), folds["tp"].sum()]]).astype(int)
