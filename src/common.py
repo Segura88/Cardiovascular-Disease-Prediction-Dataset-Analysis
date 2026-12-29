@@ -9,6 +9,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")   # only save the figures to files, without opening windows
 import matplotlib.pyplot as plt
+from matplotlib.transforms import Bbox
 import numpy as np
 import pandas as pd
 from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, make_scorer
@@ -94,16 +95,24 @@ def save_results(results, title, model, feature_set, objective):
     for row in table_data:
         print(f"  {row[0]:<10} {row[1]}")
 
-    # Fixed size (no automatic cropping), so every table has the same proportions
-    fig = plt.figure(figsize=(4.6, 2.9))
-    ax = fig.add_axes([0.02, 0.02, 0.96, 0.84])
+    # Table of fixed proportions: the image is cut around the table (plus a
+    # fixed band for the title), and long titles are made smaller to fit.
+    fig, ax = plt.subplots(figsize=(4.2, 2.6))
     ax.axis("off")
-    table = ax.table(cellText=table_data, cellLoc="center", bbox=[0, 0, 1, 1],
+    table = ax.table(cellText=table_data, cellLoc="center", loc="upper center",
                      colWidths=[0.45, 0.55])
     table.auto_set_font_size(False)
     table.set_fontsize(12)
-    fig.suptitle(title, fontsize=10.5, y=0.96)
-    fig.savefig(folder / f"{name}_cv_results.png", dpi=150)
+    table.scale(1, 2)
+    title_text = ax.set_title(title, pad=6)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    while title_text.get_window_extent(renderer).width > 0.97 * table.get_window_extent(renderer).width:
+        title_text.set_fontsize(title_text.get_fontsize() - 0.25)
+        fig.canvas.draw()
+    box = table.get_window_extent(renderer).transformed(fig.dpi_scale_trans.inverted())
+    area = Bbox.from_extents(box.x0 - 0.1, box.y0 - 0.1, box.x1 + 0.1, box.y1 + 0.35)
+    fig.savefig(folder / f"{name}_cv_results.png", bbox_inches=area, dpi=150)
     plt.close(fig)
 
     matrix = np.array([[folds["tn"].sum(), folds["fp"].sum()],
