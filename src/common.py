@@ -1,5 +1,5 @@
 """
-Shared definitions for the models of section 3: data, attribute sets,
+Shared definitions for the models: data, attribute sets,
 cross-validation, metrics and cost matrix. Every model script imports this
 file, so all the models are evaluated in the same way and with the same folds.
 """
@@ -45,10 +45,10 @@ def cost_per_patient(y_true, y_pred):
     return (COST_FN * fn + COST_FP * fp) / len(y_true)
 
 
-def _cell(i, j):
-    """Number of patients of true class i predicted as class j in one fold."""
-    return lambda y_true, y_pred: confusion_matrix(y_true, y_pred, labels=[0, 1])[i, j]
-
+def confusion_value(y_true, y_pred, value):
+    """Number of TN, FP, FN or TP in one fold."""
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+    return {"tn": tn, "fp": fp, "fn": fn, "tp": tp}[value]
 
 METRICS = ["accuracy", "precision", "recall", "f1", "roc_auc", "cost"]
 
@@ -60,10 +60,10 @@ scoring = {
     "roc_auc": "roc_auc",
     "cost": make_scorer(cost_per_patient),
     # cells of the confusion matrix, added over the 10 folds
-    "tn": make_scorer(_cell(0, 0)),
-    "fp": make_scorer(_cell(0, 1)),
-    "fn": make_scorer(_cell(1, 0)),
-    "tp": make_scorer(_cell(1, 1)),
+    "tn": make_scorer(confusion_value, value="tn"),
+    "fp": make_scorer(confusion_value, value="fp"),
+    "fn": make_scorer(confusion_value, value="fn"),
+    "tp": make_scorer(confusion_value, value="tp"),
 }
 
 
@@ -75,13 +75,6 @@ def models_folder(model):
 
 
 def save_results(results, title, model, feature_set, objective):
-    """
-    Save the cross-validation results in model_evaluation/<objective>/<model>/:
-      * a table (PNG) with the mean and standard deviation of each metric,
-      * a CSV with the value of each fold (needed later for the T-test),
-      * the confusion matrix (PNG), adding the predictions of the 10 folds.
-    objective is "accuracy" or "cost".
-    """
     folder = ROOT / "model_evaluation" / objective / model
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{model}_{feature_set}"
@@ -91,9 +84,6 @@ def save_results(results, title, model, feature_set, objective):
 
     table_data = [[m.upper(), f"{folds[m].mean():.4f} \u00b1 {folds[m].std(ddof=0):.4f}"]
                   for m in METRICS]
-    print(f"\n{title}")
-    for row in table_data:
-        print(f"  {row[0]:<10} {row[1]}")
 
     # Table of fixed proportions: the image is cut around the table (plus a
     # fixed band for the title), and long titles are made smaller to fit.
@@ -115,6 +105,7 @@ def save_results(results, title, model, feature_set, objective):
     fig.savefig(folder / f"{name}_cv_results.png", bbox_inches=area, dpi=150)
     plt.close(fig)
 
+    # Plot the confusion matrix
     matrix = np.array([[folds["tn"].sum(), folds["fp"].sum()],
                        [folds["fn"].sum(), folds["tp"].sum()]]).astype(int)
     ConfusionMatrixDisplay(matrix, display_labels=["Healthy", "Disease"]).plot(
