@@ -6,6 +6,8 @@ file, so all the models are evaluated in the same way and with the same folds.
 
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")   # only save the figures to files, without opening windows
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
