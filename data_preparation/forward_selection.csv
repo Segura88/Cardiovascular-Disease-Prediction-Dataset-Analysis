@@ -1,0 +1,13 @@
+attributes,added,accuracy
+1,ap_hi,0.7131
+2,cholesterol,0.7247
+3,age_years,0.7276
+4,ap_lo,0.7287
+5,bmi,0.7294
+6,gluc,0.7304
+7,gender,0.7304
+8,alco,0.7304
+9,weight,0.7304
+10,height,0.7303
+11,smoke,0.7299
+12,active,0.7298
