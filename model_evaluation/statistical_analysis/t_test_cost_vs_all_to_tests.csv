@@ -1,0 +1,19 @@
+feature_set,model,cost,saving_per_patient,p_value,significant
+complete,Naive Bayes,0.6416,-0.1366,1.0,False
+complete,Decision tree,0.4845,0.0205,0.0001,True
+complete,Elastic Net,0.482,0.023,0.0,True
+complete,Bayesian network,0.4846,0.0204,0.0,True
+complete,k-NN,0.4769,0.0281,0.0,True
+complete,SVM,0.4816,0.0234,0.0,True
+complete,Neural network (1 layer),0.4782,0.0268,0.0,True
+complete,Neural network (2 layers),0.4753,0.0297,0.0,True
+complete,Deep learning,0.4763,0.0287,0.0,True
+minimal,Naive Bayes,0.5168,-0.0118,0.9871,False
+minimal,Decision tree,0.4844,0.0206,0.0001,True
+minimal,Elastic Net,0.4842,0.0208,0.0,True
+minimal,Bayesian network,0.4906,0.0144,0.0001,True
+minimal,k-NN,0.4738,0.0312,0.0,True
+minimal,SVM,0.4836,0.0214,0.0,True
+minimal,Neural network (1 layer),0.475,0.03,0.0,True
+minimal,Neural network (2 layers),0.4752,0.0298,0.0,True
+minimal,Deep learning,0.4793,0.0257,0.0,True
