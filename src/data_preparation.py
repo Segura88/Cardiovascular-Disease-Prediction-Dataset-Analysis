@@ -6,6 +6,9 @@ compared with the file exported from Altair (data/cardio_clean_numeric.csv).
 
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2
@@ -21,6 +24,41 @@ print(f"Original data: {len(data)} records")
 folder = ROOT / "data_preparation"
 folder.mkdir(exist_ok=True)
 data.describe().T.to_csv(folder / "descriptive_statistics.csv")
+
+# 2.1.2 Boxplots of the numerical attributes by class, each one with its own scale
+numerical = [("age", "Age (years)", 1 / 365.25), ("height", "Height (cm)", 1), ("weight", "Weight (kg)", 1),
+             ("ap_hi", "Systolic pressure (mmHg)", 1), ("ap_lo", "Diastolic pressure (mmHg)", 1)]
+fig, axes = plt.subplots(1, 5, figsize=(13, 3.8))
+for ax, (column, title, factor) in zip(axes, numerical):
+    ax.boxplot([data[column][data["cardio"] == 0] * factor, data[column][data["cardio"] == 1] * factor],
+               tick_labels=["Healthy", "Disease"], widths=0.6, flierprops={"markersize": 2, "alpha": 0.4})
+    ax.set_title(title, fontsize=11)
+fig.tight_layout(w_pad=2.5)
+fig.savefig(folder / "boxplots_numerical.png", dpi=150)
+plt.close(fig)
+
+# 2.1.3 Percentage of patients with the disease in each category (dashed line: whole data set)
+categorical = [("gender", "Gender", {1: "Woman", 2: "Man"}),
+               ("cholesterol", "Cholesterol", {1: "Normal", 2: "Above", 3: "Well above"}),
+               ("gluc", "Glucose", {1: "Normal", 2: "Above", 3: "Well above"}),
+               ("smoke", "Smoke", {0: "No", 1: "Yes"}),
+               ("alco", "Alcohol", {0: "No", 1: "Yes"}),
+               ("active", "Physical activity", {0: "No", 1: "Yes"})]
+fig, axes = plt.subplots(2, 3, figsize=(10, 6.5), sharey=True)
+for ax, (column, title, names) in zip(axes.flat, categorical):
+    percentage = data.groupby(column)["cardio"].mean() * 100
+    patients = data[column].value_counts().sort_index()
+    ax.bar([names[v] for v in percentage.index], percentage, color="#2b6cb0")
+    ax.axhline(data["cardio"].mean() * 100, color="grey", linewidth=0.8, linestyle="--")
+    for i, (p, n) in enumerate(zip(percentage, patients)):
+        ax.text(i, p + 2, f"{p:.0f} %\nn = {n:,}", ha="center", fontsize=9)
+    ax.set_title(title, fontsize=12)
+    ax.set_ylim(0, 100)
+for ax in axes[:, 0]:
+    ax.set_ylabel("% with the disease")
+fig.tight_layout()
+fig.savefig(folder / "categorical_attributes.png", dpi=150)
+plt.close(fig)
 
 # 2.2.1 Missing values and duplicates (same values in every attribute except id)
 print(f"Missing values: {data.isna().sum().sum()}")
